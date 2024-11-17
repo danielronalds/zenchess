@@ -17,6 +17,9 @@ func main() {
 	healthHandler := handlers.HealthHandler{}
 	mux.HandleFunc("GET /health", m.Logging(healthHandler.HandleGetHealth))
 
+	websocketHandler := handlers.WebsocketHandler{}
+	mux.HandleFunc("/ws", m.Logging(websocketHandler.OpenWebsocket))
+
 	mux.Handle("GET /", http.FileServer(http.Dir("./frontend")))
 
 	printAsciiBanner(port)

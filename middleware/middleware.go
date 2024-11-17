@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	l "github.com/danielronalds/zenchess/logging"
 )
 
 // Middleware for outputting request runtime logs
@@ -42,6 +44,7 @@ func Logging(next func(http.ResponseWriter, *http.Request)) func(http.ResponseWr
 			r.UserAgent(),
 		)
 
+		// FIXME: Print to stderr
 		fmt.Printf(log)
 		go writeLogToFile(log)
 
@@ -59,21 +62,16 @@ func writeLogToFile(log string) {
 		return
 	}
 
-	requestTime := time.Now()
-	year, month, day := requestTime.Date()
-	hour, minute, second := requestTime.Clock()
-	date := time.Date(year, month, day, hour, minute, second, requestTime.Nanosecond(), time.Local)
-
 	file, err := os.OpenFile(logfile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0740) // Need to fix permission code
 	if err != nil {
-		fmt.Printf("[file] unable to open logfile [%v] %v\n", date.Format(time.UnixDate), err.Error())
+		l.Log("file", fmt.Sprintf("unable to open logfile %v", err.Error()))
 		return
 	}
 	defer file.Close()
 
 	_, err = file.Write([]byte(log))
 	if err != nil {
-		fmt.Printf("[file] unable to write logfile [%v] %v\n", date.Format(time.UnixDate), err.Error())
+		l.Log("file", fmt.Sprintf("unable to write logfile %v", err.Error()))
 	}
 
 }
