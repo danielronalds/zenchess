@@ -20,7 +20,7 @@ func main() {
 	websocketHandler := handlers.WebsocketHandler{}
 	mux.HandleFunc("/ws", m.Logging(websocketHandler.OpenWebsocket))
 
-	mux.Handle("GET /", http.FileServer(http.Dir("./frontend")))
+	mux.Handle("/", http.FileServer(http.Dir("./frontend")))
 
 	printAsciiBanner(port)
 	http.ListenAndServe(port, mux)

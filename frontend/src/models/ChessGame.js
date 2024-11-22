@@ -2,6 +2,7 @@ const ChessGame = {
   player: null,
   selectedPiece: null,
   availableSquares: [],
+  queuedMove: null,
   board: [
     [11, 10, 9,  8,  0,  11,  7, 0],
     [12, 12, 12, 12, 12, 0,  9, 12],
@@ -15,15 +16,17 @@ const ChessGame = {
   movePiece: (newX, newY) => {
     if (ChessGame.selectedPiece == null) return;
 
-    const x = ChessGame.selectedPiece.x;
-    const y = ChessGame.selectedPiece.y;
+    const {x, y} = ChessGame.selectedPiece;
     const pieceId = ChessGame.board[y][x];
+
+    ChessGame.queuedMove = "" + x + y + newX + newY;
 
     ChessGame.board[y][x] = 0;
     ChessGame.board[newY][newX] = pieceId;
 
     ChessGame.selectedPiece == null;
     ChessGame.availableSquares = [];
+
   }
 }
 

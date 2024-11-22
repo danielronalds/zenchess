@@ -1,4 +1,11 @@
-import ChessGame from "./models/ChessGame"
+/**
+ * @type {int}
+ */
+export const WEBSERVER_PORT = 3000;
+
+export const WEBSOCKET_CONNECTED = "connected"
+export const WEBSOCKET_AWAITING_OPPONENT = "awaiting_opponent"
+export const WEBSOCKET_AWAITING_MOVE = "awaiting_move"
 
 export const WhiteKingId = 1;
 export const WhiteQueenId = 2;

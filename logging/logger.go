@@ -27,7 +27,7 @@ func Log(logger, message string) {
 	date := time.Date(year, month, day, hour, minute, second, logTime.Nanosecond(), time.Local)
 
 	logStr := fmt.Sprintf(
-		"%v [%v] %v\n",
+		"%v [%v] %v",
 		logger,
 		date.Format(time.UnixDate),
 		message,

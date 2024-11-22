@@ -13,6 +13,11 @@ import (
 
 type (
 	WebsocketHandler struct{}
+
+	ConnectMessage struct {
+		Board Chessboard `json:"board"`
+		IsWhite bool `json:"isWhite"`
+	}
 )
 
 var upgrader = websocket.Upgrader{
@@ -37,26 +42,44 @@ func (h WebsocketHandler) OpenWebsocket(w http.ResponseWriter, r *http.Request) 
 
 	player, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		l.Log("websocket", err.Error())
+		l.Log("websocket error", err.Error())
 	}
 
 	// FIXME: For now not bothering with ids
 	gamestore := stores.GetGamestore()
 
-	activeGame := gamestore.PopEmptyGame()
-	if activeGame == nil {
+	activeGame, gameExists := gamestore.PopEmptyGame()
+	if !gameExists {
 		NewWebSocketMsg(WebsocketAwaitingOpponent, "Awaiting an opponent").Send(player)
-		activeGame = gamestore.AddGame(NewGame(player, nil))
+		createdGame, _ := gamestore.AddGame(NewGame(player, nil))
+
+		activeGame, _ = gamestore.GetGame(createdGame.Id())
+
 		for !activeGame.IsFull() {
-			time.Sleep(50 * time.Millisecond)
+			// FIXME: This doesn't recognise that there is a new player
+			//        Perhaps operations on the store should be 
+			//        functionally pure, with get and set methods?
+			//        Each check, we freshly get from the gamestore, 
+			//        which should solve this issue?
+			time.Sleep(500 * time.Millisecond)
+			l.Log("websocket", "Awaiting opponent")
+			activeGame, _ = gamestore.GetGame(createdGame.Id())
 		}
 	}
 
-	NewWebSocketMsg(WebsocketConnected, activeGame.Board).Send(player)
+	activeGame.PlayerBlack = player
+	gamestore.SetGame(activeGame)
+
+	l.Log("websocket", "Sending board to player")
+	NewWebSocketMsg(WebsocketConnected, ConnectMessage {
+		Board: activeGame.Board,
+		IsWhite: activeGame.IsPlayerWhite(player),
+	}).Send(player)
 
 	for activeGame.IsInPlay() {
 		for !activeGame.IsPlayersTurn(player) {
 			time.Sleep(50 * time.Millisecond)
+			activeGame, _ = gamestore.GetGame(activeGame.Id())
 		}
 
 		NewWebSocketMsg(WebsocketAwaitingMove, activeGame.Board).Send(player)
@@ -72,6 +95,7 @@ func (h WebsocketHandler) OpenWebsocket(w http.ResponseWriter, r *http.Request) 
 		// FIXME: Run move verification
 		activeGame.Board = move.Board
 		activeGame.IsWhitesTurn = !activeGame.IsWhitesTurn
+		gamestore.SetGame(activeGame)
 	}
 
 }

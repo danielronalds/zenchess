@@ -20,7 +20,7 @@ const IdLength = 10
 
 // The id of a game, is a string
 func (g Game) Id() GameId {
-	return g.Id()
+	return g.id
 }
 
 func (g Game) IsFull() bool {
@@ -33,11 +33,13 @@ func (g Game) IsInPlay() bool {
 	return true;
 }
 
+func (g Game) IsPlayerWhite(player Player) bool {
+	return player == g.PlayerWhite
+}
+
 func (g Game) IsPlayersTurn(player Player) bool {
 	// If they point to the same socket, then they're the white player
-	isPlayerWhite := player == g.PlayerWhite
-
-	return g.IsWhitesTurn && isPlayerWhite
+	return g.IsWhitesTurn && g.IsPlayerWhite(player)
 }
 
 // Creates a new game between two players

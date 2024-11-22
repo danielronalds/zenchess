@@ -1,59 +1,81 @@
 package stores
 
 import (
+	"encoding/json"
+
+	l "github.com/danielronalds/zenchess/logging"
 	. "github.com/danielronalds/zenchess/types"
 )
 
 type GameStore struct {
 	games map[GameId]Game
 	// Empty games are games without both players
-	emptyGames []*Game
+	emptyGames []GameId
 }
 
 var gamestore *GameStore
 
 func GetGamestore() *GameStore {
 	if gamestore == nil {
+		l.Log("gamestore", "Game store created")
 		gamestore = &GameStore{
 			games:      make(map[GameId]Game),
-			emptyGames: make([]*Game, 0),
+			emptyGames: make([]GameId, 0),
 		}
 	}
 
+	l.Log("gamestore", "Game store retrieved")
 	return gamestore
 }
 
-func (gs GameStore) GetGame(gameId GameId) *Game {
-	game, ok := gs.games[gameId]
-
-	if ok {
-		return &game
-	}
-
-	return nil
+func (gs GameStore) gameExists(game Game) bool {
+	_, ok := gs.games[game.Id()]
+	return ok
 }
 
-func (gs GameStore) AddGame(game Game) *Game {
-	if gs.GetGame(game.Id()) != nil {
-		return nil
+// Gets a game from the game store with the given id, bool indicates whether the game eixits or not
+func (gs GameStore) GetGame(gameId GameId) (Game, bool) {
+	game, ok := gs.games[gameId]
+	return game, ok
+}
+
+func (gs GameStore) SetGame(game Game) bool {
+	if !gs.gameExists(game) {
+		return false
+	}
+	gs.games[game.Id()] = game
+	return true
+}
+
+// Returns false if the game already existed
+func (gs GameStore) AddGame(game Game) (Game, bool) {
+	if gs.gameExists(game) {
+		return game, false
 	}
 
-	gs.emptyGames = append(gs.emptyGames, &game)
+	if !game.IsFull() {
+		gs.emptyGames = append(gs.emptyGames, game.Id())
+	}
 
 	gs.games[game.Id()] = game
 
-	return &game
+	json, _ := json.Marshal(gs.games)
+	l.Log("gamestore", string(json))
+
+
+	return game, true
 }
 
 // Returns the first empty game from the queue, and removes it from the gamestores emptyGames slice
-func (gs GameStore) PopEmptyGame() *Game {
-	if len(gs.emptyGames) == 0 {
-		return nil;
+//
+// Returns `false` if no empty games exists
+func (gs GameStore) PopEmptyGame() (Game, bool) {
+
+	for _, v := range gs.games {
+		if v.PlayerBlack == nil {
+			return v, true
+		}
 	}
 
-	head := gs.emptyGames[0]
-	tail := gs.emptyGames[1:]
-
-	gs.emptyGames = tail
-	return head;
+	return Game{}, false
 }
