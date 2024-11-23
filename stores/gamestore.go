@@ -2,6 +2,7 @@ package stores
 
 import (
 	"encoding/json"
+	"sync"
 
 	l "github.com/danielronalds/zenchess/logging"
 	. "github.com/danielronalds/zenchess/types"
@@ -11,6 +12,7 @@ type GameStore struct {
 	games map[GameId]Game
 	// Empty games are games without both players
 	emptyGames []GameId
+	mutex sync.Mutex
 }
 
 var gamestore *GameStore
@@ -28,18 +30,21 @@ func GetGamestore() *GameStore {
 	return gamestore
 }
 
-func (gs GameStore) gameExists(game Game) bool {
+func (gs *GameStore) gameExists(game Game) bool {
 	_, ok := gs.games[game.Id()]
 	return ok
 }
 
 // Gets a game from the game store with the given id, bool indicates whether the game eixits or not
-func (gs GameStore) GetGame(gameId GameId) (Game, bool) {
+func (gs *GameStore) GetGame(gameId GameId) (Game, bool) {
 	game, ok := gs.games[gameId]
 	return game, ok
 }
 
-func (gs GameStore) SetGame(game Game) bool {
+func (gs *GameStore) SetGame(game Game) bool {
+	gs.mutex.Lock() // Multiple sockets read from this at a time!
+	defer gs.mutex.Unlock()
+
 	if !gs.gameExists(game) {
 		return false
 	}
@@ -48,7 +53,10 @@ func (gs GameStore) SetGame(game Game) bool {
 }
 
 // Returns false if the game already existed
-func (gs GameStore) AddGame(game Game) (Game, bool) {
+func (gs *GameStore) AddGame(game Game) (Game, bool) {
+	gs.mutex.Lock() // Multiple sockets read from this at a time!
+	defer gs.mutex.Unlock()
+
 	if gs.gameExists(game) {
 		return game, false
 	}
@@ -69,7 +77,9 @@ func (gs GameStore) AddGame(game Game) (Game, bool) {
 // Returns the first empty game from the queue, and removes it from the gamestores emptyGames slice
 //
 // Returns `false` if no empty games exists
-func (gs GameStore) PopEmptyGame() (Game, bool) {
+func (gs *GameStore) PopEmptyGame() (Game, bool) {
+	gs.mutex.Lock() // Multiple sockets read from this at a time!
+	defer gs.mutex.Unlock()
 
 	for _, v := range gs.games {
 		if v.PlayerBlack == nil {

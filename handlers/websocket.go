@@ -56,11 +56,6 @@ func (h WebsocketHandler) OpenWebsocket(w http.ResponseWriter, r *http.Request) 
 		activeGame, _ = gamestore.GetGame(createdGame.Id())
 
 		for !activeGame.IsFull() {
-			// FIXME: This doesn't recognise that there is a new player
-			//        Perhaps operations on the store should be 
-			//        functionally pure, with get and set methods?
-			//        Each check, we freshly get from the gamestore, 
-			//        which should solve this issue?
 			time.Sleep(500 * time.Millisecond)
 			l.Log("websocket", "Awaiting opponent")
 			activeGame, _ = gamestore.GetGame(createdGame.Id())
