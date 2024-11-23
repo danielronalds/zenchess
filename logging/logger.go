@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -33,6 +34,36 @@ func Log(logger, message string) {
 		message,
 	)
 
+	go WriteToStdErr(logStr)
+	go WriteLogToFile(logStr)
+}
+
+// Writes to stderr, does not append an endline
+func WriteToStdErr(v string) {
 	l := log.New(os.Stderr, "", 0)
-	l.Println(logStr)
+	l.Println(v)
+}
+
+// Writes the given log to the designated log file
+//
+// NOTE: If the env var `ZENCHESS_LOGFILE` is not defined, then no logfile is written to
+func WriteLogToFile(logStr string) {
+	logfile := os.Getenv("ZENCHESS_LOGFILE")
+
+	if len(logfile) == 0 {
+		return
+	}
+
+	file, err := os.OpenFile(logfile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0740) // Need to fix permission code
+	if err != nil {
+		Log("file", fmt.Sprintf("unable to open logfile %v", err.Error()))
+		return
+	}
+	defer file.Close()
+
+	_, err = file.Write([]byte(fmt.Sprintf("%v\n", strings.TrimSuffix(logStr, "\n")))) // adding a new line if it doesn't exist
+	if err != nil {
+		Log("file", fmt.Sprintf("unable to write logfile %v", err.Error()))
+	}
+
 }

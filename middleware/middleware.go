@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"time"
 
 	l "github.com/danielronalds/zenchess/logging"
@@ -44,34 +43,9 @@ func Logging(next func(http.ResponseWriter, *http.Request)) func(http.ResponseWr
 			r.UserAgent(),
 		)
 
-		// FIXME: Print to stderr
-		fmt.Printf(log)
-		go writeLogToFile(log)
+		l.WriteToStdErr(log)
+		go l.WriteLogToFile(log)
 
 		next(w, r)
 	})
-}
-
-// Writes the given log to the designated log file
-//
-// NOTE: If the env var `ZENCHESS_LOGFILE` is not defined, then no logfile is written to
-func writeLogToFile(log string) {
-	logfile := os.Getenv("ZENCHESS_LOGFILE")
-
-	if len(logfile) == 0 {
-		return
-	}
-
-	file, err := os.OpenFile(logfile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0740) // Need to fix permission code
-	if err != nil {
-		l.Log("file", fmt.Sprintf("unable to open logfile %v", err.Error()))
-		return
-	}
-	defer file.Close()
-
-	_, err = file.Write([]byte(log))
-	if err != nil {
-		l.Log("file", fmt.Sprintf("unable to write logfile %v", err.Error()))
-	}
-
 }
