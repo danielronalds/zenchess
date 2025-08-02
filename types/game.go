@@ -39,7 +39,7 @@ func (g Game) IsPlayerWhite(player Player) bool {
 
 func (g Game) IsPlayersTurn(player Player) bool {
 	// If they point to the same socket, then they're the white player
-	return g.IsWhitesTurn && g.IsPlayerWhite(player)
+	return (g.IsWhitesTurn && g.IsPlayerWhite(player)) || (!g.IsWhitesTurn && !g.IsPlayerWhite(player))
 }
 
 // Creates a new game between two players
